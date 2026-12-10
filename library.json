@@ -1,0 +1,40 @@
+{
+  "name": "AlphaMatrixPixels",
+  "version": "1.0.0",
+  "description": "C++ library for LED pixels. Features: per-pixel alpha channel, hierarchical rendering effects, FastLED for LED output.",
+  "keywords": [
+    "led",
+    "matrix",
+    "pixels",
+    "alpha",
+    "rgba",
+    "argb",
+    "blending",
+    "effects",
+    "fastled"
+  ],
+  "frameworks": [
+    "arduino"
+  ],
+  "platforms": "*",
+  "headers": [
+    "AlphaMatrixPixels.h"
+  ],
+  "dependencies": {
+    "fastled/FastLED": "^3.10.10"
+  },
+  "build": {
+    "includeDir": "src"
+  },
+  "export": {
+    "exclude": [
+      ".cursor/*",
+      ".vscode/*",
+      "dev/*",
+      "docs/*",
+      "scripts/*",
+      "tests/*",
+      "*.cbp"
+    ]
+  }
+}
