@@ -8,7 +8,7 @@
 #include "effect_presets_local.hpp"
 #include "led_config.hpp"
 #include "wifi_ota.hpp"
-#include <small_timer.h>
+#include <small_timer.hpp>
 
 constexpr uint16_t cNumLeds = cWidth * cHeight;
 
