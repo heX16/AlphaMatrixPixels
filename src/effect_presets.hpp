@@ -317,11 +317,7 @@ inline void loadEffectPreset(
                     break;
                 }
                 const tMatrixPixelsSize matrixWidth = effectManager.getMatrix()->width();
-                const tMatrixPixelsSize matrixHeight = effectManager.getMatrix()->height();
                 constexpr uint8_t lineCount = 7;
-                
-                // Calculate line height (at least 1 pixel)
-                // const tMatrixPixelsSize lineHeight = (matrixHeight >= lineCount) ? (matrixHeight / lineCount) : 1;
                 const tMatrixPixelsSize lineHeight = 1;
                 
                 // Define 7 different colors (rainbow colors)

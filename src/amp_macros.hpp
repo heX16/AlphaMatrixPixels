@@ -7,16 +7,26 @@
 /*
 Compile-time keyword hook for FUNCTIONS.
 
-Default: AMP_CONSTEXPR = constexpr.
+Default: auto-detected (constexpr when supported, otherwise inline fallback).
 
 Why this exists:
  - Some older/embedded C++ toolchains (Arduino-like) have incomplete/buggy support for `constexpr`
    in functions (especially when the function body uses float math or float->int conversions).
  - On such compilers this may compile very slowly, produce strange errors, or fail to compile at all.
 
-If you hit compilation problems, you can switch constexpr-off for functions by overriding the macro
- (e.g. via compiler flags or before including this header):
-   #define AMP_CONSTEXPR inline
+Auto-detection:
+ - We try to enable `constexpr` only when the compiler + language mode support the needed features.
+ - Otherwise we fall back to `inline` (safe, but not a compile-time constant expression).
+
+Overrides (pick one):
+ - Preferred: define AMP_CONSTEXPR_LEVEL before including this header:
+     0 = inline fallback (max compatibility)
+     1 = constexpr enabled (requires C++14 relaxed constexpr)
+     2 = constexpr enabled + `if constexpr` keyword enabled (requires C++17)
+ - Legacy override: define AMP_CONSTEXPR directly (and optionally AMP_CONSTEXPR_KW).
+   Example:
+     #define AMP_CONSTEXPR constexpr
+     #define AMP_CONSTEXPR_KW constexpr
 
 Note:
  - This macro must be used ONLY for functions (not for variables/constants).
@@ -24,21 +34,62 @@ Note:
 */
 #ifndef AMP_CONSTEXPR
 
-// Many Arduino toolchains are stuck on older GCC versions where `constexpr` can be buggy/slow
-// (especially with float math and some union/aggregate patterns). Default to `inline` there.
-#if defined(ARDUINO)
-  // C++ 11
-  #define AMP_CONSTEXPR inline
-  // Keyword for constexpr - empty
-  #define AMP_CONSTEXPR_KW
-  #warning AMP_CONSTEXPR: inline
-#else
-  // C++ 17+
-  #define AMP_CONSTEXPR constexpr
-  // Keyword for constexpr
-  #define AMP_CONSTEXPR_KW constexpr
+// AMP_CONSTEXPR_LEVEL controls how aggressive we are about constexpr usage.
+// 0 = inline fallback (max compatibility)
+// 1 = constexpr enabled (requires C++14 relaxed constexpr)
+// 2 = constexpr enabled + `if constexpr` keyword enabled (requires C++17)
+#ifndef AMP_CONSTEXPR_LEVEL
+  // Reference: https://en.cppreference.com/w/cpp/feature_test
+  #if defined(__cpp_if_constexpr) && (__cpp_if_constexpr >= 201606L)
+    #define AMP_CONSTEXPR_LEVEL 2
+    #ifdef AMP_CONFIG_WARNINGS
+      #pragma message "AlphaMatrixPixels: AMP_CONSTEXPR_LEVEL=2. constexpr, full support (C++17)"
+    #endif
+  #elif defined(__cpp_constexpr) && (__cpp_constexpr >= 201304L)
+    #define AMP_CONSTEXPR_LEVEL 1
+    #ifdef AMP_CONFIG_WARNINGS
+      #pragma message "AlphaMatrixPixels: AMP_CONSTEXPR_LEVEL=1. constexpr, partial support (C++14)"
+    #endif
+  #else
+    #define AMP_CONSTEXPR_LEVEL 0
+    #ifdef AMP_CONFIG_WARNINGS
+      #pragma message "AlphaMatrixPixels: AMP_CONSTEXPR_LEVEL=0. constexpr disabled, inline fallback (C++11)"
+    #endif
+  #endif
 #endif
 
+#if (AMP_CONSTEXPR_LEVEL >= 1)
+  #define AMP_CONSTEXPR constexpr
+#else
+  #define AMP_CONSTEXPR inline
+#endif
+
+#if (AMP_CONSTEXPR_LEVEL >= 2)
+  #define AMP_CONSTEXPR_KW constexpr
+#else
+  // Empty: allows patterns like `if AMP_CONSTEXPR_KW (cond)` -> `if (cond)`
+  #define AMP_CONSTEXPR_KW
+#endif
+
+// Optional informational warning:
+// - Printed only when we had to fall back to inline
+// - Printed only when AMP_CONFIG_WARNINGS is enabled by the user
+// Rationale: fallback is expected on some embedded toolchains and should not spam console output.
+#if (AMP_CONSTEXPR_LEVEL == 0) && defined(AMP_CONFIG_WARNINGS) && (AMP_CONFIG_WARNINGS)
+  // AMP_CONSTEXPR fallback: informational (not an error).
+  // On some embedded toolchains, constexpr functions (especially with float math or some
+  // union/aggregate patterns) may compile very slowly, produce unexpected errors, or fail.
+  // Falling back to inline keeps the build stable, but those functions won't be compile-time
+  // constant expressions.
+  #warning AlphaMatrixPixels: AMP_CONSTEXPR fell back to "inline" (constexpr disabled). See amp_macros.hpp for details.
+#endif
+
+#endif
+
+// If the user overrides AMP_CONSTEXPR directly, they may not provide AMP_CONSTEXPR_KW.
+// Provide a safe default to avoid compilation errors.
+#ifndef AMP_CONSTEXPR_KW
+  #define AMP_CONSTEXPR_KW
 #endif
 
 //TODO: WIP

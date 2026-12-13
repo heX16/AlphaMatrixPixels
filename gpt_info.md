@@ -37,8 +37,17 @@
 Скетч `examples/AlphaMatrixPixelsBase/AlphaMatrixPixelsBase.ino` демонстрирует работу с LED-матрицей через FastLED.
 
 ### Примечание по AMP_CONSTEXPR
-В `src/fixed_point.hpp` используется макрос `AMP_CONSTEXPR` (по умолчанию `constexpr`), который на Arduino по умолчанию
-переключается в `inline`, чтобы избежать проблем старых компиляторов с `constexpr` и float math.
+В `src/fixed_point.hpp` используется макрос `AMP_CONSTEXPR` для пометки функций, которые *могут* быть `constexpr`,
+но на некоторых embedded-тулчейнах (и/или при сборке в старом режиме C++) это может приводить к очень медленной
+компиляции или странным ошибкам (особенно при float math).
+
+Поведение выбирается автоматически через `AMP_CONSTEXPR_LEVEL` (см. `src/amp_macros.hpp`):
+- `0`: safe fallback (`AMP_CONSTEXPR = inline`, `constexpr` отключён)
+- `1`: `AMP_CONSTEXPR = constexpr` (нужен C++14+)
+- `2`: `AMP_CONSTEXPR = constexpr` + `AMP_CONSTEXPR_KW = constexpr` для `if constexpr` (нужен C++17+)
+
+Опционально `-DAMP_CONFIG_WARNINGS=1` печатает `#pragma message` с выбранным `AMP_CONSTEXPR_LEVEL`.
+Если сработал fallback (`0`), дополнительно печатается `#warning`.
 
 ## Основные типы
 - `amp::csColorRGBA` — упакованный цвет ARGB; поддерживает конструктор из packed `0xAARRGGBB` и конструктор по каналам `(a,r,g,b)`. Размер гарантирован 4 байта (packed/pragma + static_assert).

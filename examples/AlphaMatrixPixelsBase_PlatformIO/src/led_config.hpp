@@ -120,17 +120,27 @@ constexpr uint8_t cHeight = 8;
 // The implementation is in `wifi_ota.hpp`.
 #define AMP_ENABLE_WIFI_OTA 1
 
-// WiFi credentials (ESP8266/ESP32 only). Leave empty to disable WiFi/OTA.
-//#ifndef AMP_WIFI_SSID
-//#define AMP_WIFI_SSID ""
-//#endif
+// WiFi credentials (ESP8266/ESP32 only).
+//
+// If credentials are not provided, WiFi/OTA stays disabled at runtime.
+//
+// Provide credentials via one of the following:
+// - Create `src/mywifipass.hpp` (gitignored) with AMP_WIFI_SSID / AMP_WIFI_PASSWORD
+// - Define AMP_WIFI_SSID / AMP_WIFI_PASSWORD via `build_flags` in `platformio.ini`
+#if !defined(AMP_WIFI_SSID) || !defined(AMP_WIFI_PASSWORD)
+  #if defined(__has_include)
+    #if __has_include("mywifipass.hpp")
+      #include "mywifipass.hpp"
+    #endif
+  #endif
+#endif
 
-//#ifndef AMP_WIFI_PASSWORD
-//#define AMP_WIFI_PASSWORD ""
-//#endif
+#ifndef AMP_WIFI_SSID
+  #define AMP_WIFI_SSID ""
+#endif
 
 #ifndef AMP_WIFI_PASSWORD
-#include "mywifipass.hpp"
+  #define AMP_WIFI_PASSWORD ""
 #endif
 
 // OTA settings (ESP8266/ESP32 only).
