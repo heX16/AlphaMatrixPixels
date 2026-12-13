@@ -22,19 +22,18 @@ sdl2_inc = []
 # Manual library linking - same approach as tasks.json
 # This allows -static to work properly
 sdl2_lib = cc.find_library('SDL2', required : true)
-# SDL2main is Windows-specific (provides WinMain entry point)
-sdl2main_lib = cc.find_library('SDL2main', required : host_machine.system() == 'windows')
 sdl2_ttf_lib = cc.find_library('SDL2_ttf', required : true)
 
-# SDL2 libraries list (include SDL2main only on Windows)
-sdl2_libs = [sdl2_lib, sdl2_ttf_lib]
 if host_machine.system() == 'windows'
-  sdl2_libs += [sdl2main_lib]
-endif
+  # Windows / MinGW: static link, WinMain, and SDL2_ttf's own dependencies
 
-# MinGW runtime and Windows system libraries (Windows only)
-windows_libs = []
-if host_machine.system() == 'windows'
+  # SDL2main is Windows-specific (provides WinMain entry point)
+  sdl2main_lib = cc.find_library('SDL2main', required : true)
+
+  # SDL2 libraries list (include SDL2main only on Windows)
+  sdl2_libs = [sdl2_lib, sdl2_ttf_lib, sdl2main_lib]
+
+  # MinGW runtime and Windows system libraries (Windows only)
   windows_libs = [
     cc.find_library('mingw32', required : true),
     cc.find_library('gdi32', required : false),
@@ -47,28 +46,34 @@ if host_machine.system() == 'windows'
     cc.find_library('dwrite', required : false),
     cc.find_library('version', required : false),
   ]
-endif
 
-# SDL2_ttf dependencies (usually auto-linked, but explicit for clarity)
-sdl2_ttf_deps = [
-  cc.find_library('freetype', required : false),
-  cc.find_library('harfbuzz', required : false),
-  cc.find_library('graphite2', required : false),
-  cc.find_library('png', required : false),
-  cc.find_library('bz2', required : false),
-  cc.find_library('brotlidec', required : false),
-  cc.find_library('brotlicommon', required : false),
-  cc.find_library('z', required : false),
-]
-
-# Static linking flags - same as in tasks.json
-static_link_args = []
-if cc.get_id() == 'gcc' or cc.get_id() == 'clang'
-  static_link_args += [
-    '-static',  # Static linking for all libraries
-    '-static-libstdc++',  # Static linking for C++ standard library
-    '-static-libgcc',  # Static linking for GCC runtime
+  # SDL2_ttf dependencies (usually auto-linked, but explicit for clarity)
+  sdl2_ttf_deps = [
+    cc.find_library('freetype', required : false),
+    cc.find_library('harfbuzz', required : false),
+    cc.find_library('graphite2', required : false),
+    cc.find_library('png', required : false),
+    cc.find_library('bz2', required : false),
+    cc.find_library('brotlidec', required : false),
+    cc.find_library('brotlicommon', required : false),
+    cc.find_library('z', required : false),
   ]
+
+  # Static linking flags - same as in tasks.json
+  static_link_args = []
+  if cc.get_id() == 'gcc' or cc.get_id() == 'clang'
+    static_link_args += [
+      '-static',  # Static linking for all libraries
+      '-static-libstdc++',  # Static linking for C++ standard library
+      '-static-libgcc',  # Static linking for GCC runtime
+    ]
+  endif
+else
+  # Linux: shared SDL2 / SDL2_ttf from the system. -static would fail against those .so files.
+  sdl2_libs = [sdl2_lib, sdl2_ttf_lib]
+  windows_libs = []
+  sdl2_ttf_deps = []
+  static_link_args = []
 endif
 
 # Source files
@@ -77,6 +82,7 @@ gui_test_sources = files('main.cpp')
 # Executable
 # Manual linking with -static flag - exactly like tasks.json
 # All libraries in dependencies, -static in link_args forces static linking
+# (on Linux link_args stays empty — shared SDL2)
 gui_test_exe = executable('HXLED_GUI_Test',
   gui_test_sources,
   # Header search paths for #include
@@ -85,7 +91,7 @@ gui_test_exe = executable('HXLED_GUI_Test',
   dependencies : sdl2_libs  # SDL2 libraries (SDL2main included on Windows only)
     + windows_libs  # Windows system libraries (mingw32, gdi32, winmm, etc.)
     + sdl2_ttf_deps,  # SDL2_ttf dependencies (freetype, harfbuzz, png, etc.)
-  # Linker flags (static linking)
+  # Linker flags (static linking; empty on Linux)
   link_args : static_link_args,
   # Compiler flags for C++ compilation
   cpp_args : [
@@ -97,4 +103,3 @@ gui_test_exe = executable('HXLED_GUI_Test',
   # Don't install executable (build only)
   install : false
 )
-
