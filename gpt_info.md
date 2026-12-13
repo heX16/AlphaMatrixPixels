@@ -37,17 +37,7 @@
 Скетч `examples/AlphaMatrixPixelsBase/AlphaMatrixPixelsBase.ino` демонстрирует работу с LED-матрицей через FastLED.
 
 ### Примечание по AMP_CONSTEXPR
-В `src/fixed_point.hpp` используется макрос `AMP_CONSTEXPR` для пометки функций, которые *могут* быть `constexpr`,
-но на некоторых embedded-тулчейнах (и/или при сборке в старом режиме C++) это может приводить к очень медленной
-компиляции или странным ошибкам (особенно при float math).
-
-Поведение выбирается автоматически через `AMP_CONSTEXPR_LEVEL` (см. `src/amp_macros.hpp`):
-- `0`: safe fallback (`AMP_CONSTEXPR = inline`, `constexpr` отключён)
-- `1`: `AMP_CONSTEXPR = constexpr` (нужен C++14+)
-- `2`: `AMP_CONSTEXPR = constexpr` + `AMP_CONSTEXPR_KW = constexpr` для `if constexpr` (нужен C++17+)
-
-Опционально `-DAMP_CONFIG_WARNINGS=1` печатает `#pragma message` с выбранным `AMP_CONSTEXPR_LEVEL`.
-Если сработал fallback (`0`), дополнительно печатается `#warning`.
+`AMP_CONSTEXPR` помечает функции, которые могут быть `constexpr` (см. `src/fixed_point.hpp`). На слабых embedded-тулчейнах `constexpr` даёт медленную сборку или ошибки, поэтому уровень выбирается автоматически. Уровни, fallback и предупреждения — в `src/amp_macros.hpp`.
 
 ## Основные типы
 - `amp::csColorRGBA` — упакованный цвет ARGB; поддерживает конструктор из packed `0xAARRGGBB` и конструктор по каналам `(a,r,g,b)`. Размер гарантирован 4 байта (packed/pragma + static_assert).
@@ -130,36 +120,32 @@ Cout = (C_src * A_src + C_dst * A_dst * (1 - A_src)) / Aout
 
 ## Правила конвертации (Bytes/Boolean ↔ RGBA)
 
-Эти правила определяют, как `csMatrixBytes` и `csMatrixBoolean` реализуют виртуальный интерфейс `csMatrixBase` в терминах `csColorRGBA`.
+`csMatrixBytes` и `csMatrixBoolean` реализуют `csMatrixBase`, переводя нативное значение в `csColorRGBA` и обратно.
 
-### Bytes → RGBA (`csMatrixBytes::getPixel`)
-- Пусть `v = getValue(x, y)` (0..255).
-- Возвращаем `csColorRGBA{255, v, v, v}` (серый, полностью непрозрачный).
+Общее для обоих:
+- `getPixel` — нативное значение → цвет.
+- `setPixelRewrite` — цвет → нативное значение, перезапись. Альфа не смотрится.
+- `setPixel` — то же, но с альфой. `color.a == 0` — выход без записи, старое значение остаётся.
 
-### RGBA → Bytes (`csMatrixBytes::setPixelRewrite`)
-- Вычисляем интенсивность `i` из входного цвета (по умолчанию берём `max(r, g, b)`).
-- `setValue(x, y, i)`. Альфа игнорируется (это overwrite).
+### `csMatrixBytes` (`uint8_t`)
 
-### RGBA → Bytes (`csMatrixBytes::setPixel`)
-- Эффективная альфа берётся из `color.a` (для глобальной альфы вызывающий передаёт `color.alpha(alphaValue)`).
-- Интенсивность источника `src = max(r, g, b)`.
-- Значение назначения `dst = getValue(x, y)`.
-- Новое значение: `out = dst + ((src - dst) * color.a) / 255`.
-- `setValue(x, y, out)`.
+Яркость: `i = (r + g + b) / 3`.
 
-### Boolean → RGBA (`csMatrixBoolean::getPixel`)
-- Пусть `b = getValue(x, y)`.
-- `false` → `csColorRGBA{0, 0, 0, 0}` (прозрачный чёрный).
-- `true` → `csColorRGBA{255, 255, 255, 255}` (белый непрозрачный).
+**`getPixel`** — `v = getValue(x, y)` → `csColorRGBA{255, v, v, v}` (серый, непрозрачный).
 
-### RGBA → Boolean (`csMatrixBoolean::setPixelRewrite`)
-- Вычисляем интенсивность `i = max(r, g, b)`.
-- `setValue(x, y, i != 0)`. Альфа игнорируется (это overwrite).
+**`setPixelRewrite`** — `setValue(x, y, (r + g + b) / 3)`.
 
-### RGBA → Boolean (`csMatrixBoolean::setPixel`)
-- Эффективная альфа берётся из `color.a` (для глобальной альфы вызывающий передаёт `color.alpha(alphaValue)`).
-- Интенсивность `i = max(r, g, b)`.
-- Правило: если `color.a != 0` и `i != 0`, то `setValue(x, y, true)`, иначе `setValue(x, y, false)`.
+**`setPixel`** — при `a == 0` не пишем. Иначе `src = (r + g + b) / 3`, `dst = getValue(x, y)`, `out = dst + ((src - dst) * a + 127) / 255`, clamp в `0..255`, `setValue(x, y, out)`.
+
+### `csMatrixBoolean` (`bool`)
+
+Цвет «зажжён», если любой из `r`, `g`, `b` ненулевой. Величина альфы не масштабирует бит.
+
+**`getPixel`** — `false` → `csColorRGBA{0, 0, 0, 0}`; `true` → `csColorRGBA{255, 255, 255, 255}`.
+
+**`setPixelRewrite`** — `setValue(x, y, (r != 0) || (g != 0) || (b != 0))`.
+
+**`setPixel`** — при `a == 0` бит не трогаем. Иначе пишем тот же признак «зажжён».
 
 ## Система рендеринга
 
