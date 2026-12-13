@@ -10,3 +10,7 @@
 libs/*
 libs/**
 
+dev/GUI_Test/bin/Debug_Linux/HXLED_GUI_Test
+dev/GUI_Test/bin/Release_Linux/HXLED_GUI_Test
+dev/GUI_Test/bin/Debug_Wnd/HXLED_GUI_Test.exe
+dev/GUI_Test/bin/Release_Wnd/HXLED_GUI_Test.exe
