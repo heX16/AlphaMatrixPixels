@@ -1,11 +1,10 @@
 # AlphaMatrixPixels
 
-Библиотека для работы с пикселями в памяти — **с альфа‑каналом и корректным смешиванием цветов**.
+A library for working with pixels in memory — **with an alpha channel and correct color blending**. Designed to run on microcontrollers for driving addressable LED strips and matrices.
 
-## Что умеет
+## Features
 
-- **2D-канва** — хранение изображения, чтение и запись пикселей по координатам
-- **Прозрачность** — 8-битный альфа‑канал в каждом пикселе
-- **Смешивание** — наложение цветов "как в фотошопе", с поддержкой глобальной прозрачности
-- **Наложение изображений** — рисование одной картинки поверх другой
-
+- **2D canvas** — image storage, reading and writing pixels by coordinates
+- **Transparency** — 8-bit alpha channel per pixel
+- **Blending** — color compositing "Photoshop-style", with global opacity support
+- **Image compositing** — drawing one image on top of another
