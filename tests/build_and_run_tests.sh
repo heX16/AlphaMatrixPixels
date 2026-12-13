@@ -29,8 +29,13 @@ echo "[run_tests] Compiling..."
 meson compile -C builddir
 
 # Run the executable
+# Meson adds .exe on Windows; on Linux the binary has no extension
 echo "[run_tests] Running tests..."
-./builddir/pixel_matrix_tests.exe
+if [ "$(uname -s)" = "Linux" ]; then
+  ./builddir/pixel_matrix_tests
+else
+  ./builddir/pixel_matrix_tests.exe
+fi
 
 echo "[run_tests] done"
 

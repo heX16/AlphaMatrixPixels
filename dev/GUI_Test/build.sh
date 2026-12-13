@@ -15,4 +15,9 @@ BUILDDIR="builddir"
 # Compile
 meson compile -C "$BUILDDIR"
 
-./builddir/HXLED_GUI_Test.exe
+# Meson adds .exe on Windows; on Linux the binary has no extension
+if [ "$(uname -s)" = "Linux" ]; then
+  ./builddir/HXLED_GUI_Test
+else
+  ./builddir/HXLED_GUI_Test.exe
+fi

@@ -65,6 +65,36 @@
             }
         },
         {
+            "label": "Build GUI_Test (Release Linux)",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "cd dev/GUI_Test && meson setup builddir --buildtype=release && meson compile -C builddir && ./builddir/HXLED_GUI_Test"
+            ],
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Build GUI_Test (Fast - compile only Linux)",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "cd dev/GUI_Test && meson compile -C builddir && ./builddir/HXLED_GUI_Test"
+            ],
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
             "label": "Clean",
             "type": "shell",
             "command": "bash",

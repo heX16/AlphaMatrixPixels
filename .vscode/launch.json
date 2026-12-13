@@ -40,6 +40,46 @@
                 }
             ],
             "preLaunchTask": "Build GUI_Test (Release)"
+        },
+        {
+            "name": "Debug GUI_Test (Linux)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/GUI_Test/builddir/HXLED_GUI_Test",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/dev/GUI_Test/builddir",
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "preLaunchTask": "Build GUI_Test (Debug)"
+        },
+        {
+            "name": "Run GUI_Test (Release Linux)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/GUI_Test/builddir/HXLED_GUI_Test",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/dev/GUI_Test/builddir",
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "preLaunchTask": "Build GUI_Test (Release Linux)"
         }
     ]
 }

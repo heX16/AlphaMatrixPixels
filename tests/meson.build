@@ -15,11 +15,22 @@ amp_inc = include_directories('../src')
 # Source files
 test_sources = files('pixel_matrix_tests.cpp')
 
+# Static linking — Windows only (full -static needs a static libc, which Linux often lacks)
+cc = meson.get_compiler('cpp')
+link_args = []
+if host_machine.system() == 'windows' and (cc.get_id() == 'gcc' or cc.get_id() == 'clang')
+  link_args = [
+    '-static',
+    '-static-libstdc++',
+    '-static-libgcc',
+  ]
+endif
+
 # Executable
 pixel_matrix_tests_exe = executable('pixel_matrix_tests',
   test_sources,
   include_directories : amp_inc,
-  link_args : ['-static', '-static-libstdc++', '-static-libgcc'],
+  link_args : link_args,
   cpp_args : ['-Wall'],
   install : false
 )
