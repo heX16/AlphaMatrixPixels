@@ -43,7 +43,7 @@
 		<Unit filename="../../../src/effect_manager.hpp" />
 		<Unit filename="../../../src/effect_presets.hpp" />
 		<Unit filename="../../../src/effect_presets_local_macros.hpp" />
-		<Unit filename="../../../src/fastled_output.hpp" />
+		<Unit filename="../../../src/driver_fastled.hpp" />
 		<Unit filename="../../../src/fixed_point.hpp" />
 		<Unit filename="../../../src/font_base.hpp" />
 		<Unit filename="../../../src/fonts.h" />
@@ -56,7 +56,7 @@
 		<Unit filename="../../../src/matrix_render_legacy_effects.hpp" />
 		<Unit filename="../../../src/matrix_render_pipes.hpp" />
 		<Unit filename="../../../src/matrix_types.hpp" />
-		<Unit filename="../../../src/output_driver.hpp" />
+		<Unit filename="../../../src/driver_base.hpp" />
 		<Unit filename="../../../src/rand_gen.hpp" />
 		<Unit filename="../../../src/rect.hpp" />
 		<Unit filename="main.cpp" />

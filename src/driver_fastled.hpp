@@ -5,7 +5,7 @@
 #include "matrix_pixels.hpp"
 #include "color_rgba.hpp"
 #include "gamma8_lut.hpp"
-#include "output_driver.hpp"
+#include "driver_base.hpp"
 
 // Enable gamma correction by default if AMP_ENABLE_GAMMA is not defined.
 #ifndef AMP_ENABLE_GAMMA
@@ -47,7 +47,7 @@ inline void copyMatrixToFastLED(
         return;
     }
 
-    // Get mapping function from output_driver module.
+    // Get mapping function from driver_base module.
     const tMappingFunc mapper = getMappingFunc(pattern, customMapping);
 
     // Copy pixels with mapping and optional gamma correction.

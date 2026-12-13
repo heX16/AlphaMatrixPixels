@@ -25,7 +25,7 @@
 #include "fonts.h"
 
 // Output drivers
-#include "output_driver.hpp"
-#include "fastled_output.hpp"
+#include "driver_base.hpp"
+#include "driver_fastled.hpp"
 #include "gamma8_lut.hpp"
 
