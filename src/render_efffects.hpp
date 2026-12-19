@@ -1962,7 +1962,7 @@ public:
             return;
         }
         const csFP32 speedFP32 = math::fp16_to_fp32(speed);
-        const csFP32 timeStepFP32 = csFP32(50) / speedFP32;
+        const csFP32 timeStepFP32 = csFP32::from_int32(50) / speedFP32;
         // Convert to milliseconds: timeStepFP32 represents (50/speed) in fixed-point
         // We need the integer part in milliseconds, so use round_int()
         const int32_t timeStepInt = timeStepFP32.round_int();
@@ -2164,7 +2164,7 @@ public:
             return;
         }
         const csFP32 speedFP32 = math::fp16_to_fp32(speed);
-        const csFP32 timeStepFP32 = csFP32(50) / speedFP32;
+        const csFP32 timeStepFP32 = csFP32::from_int32(50) / speedFP32;
         // Convert to milliseconds: timeStepFP32 represents (50/speed) in fixed-point
         // We need the integer part in milliseconds, so use round_int()
         const int32_t timeStepInt = timeStepFP32.round_int();

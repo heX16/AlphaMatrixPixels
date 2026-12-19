@@ -160,22 +160,34 @@ public:
     constexpr explicit csFP(float v) : raw{float_to_raw_constexpr(v)} {}
 
     constexpr explicit csFP(RawValue rv) : raw{rv} {}
-    
-    // Integer constructors for all standard integer types
-    constexpr csFP(int8_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(uint8_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(int16_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(uint16_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(int32_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(uint32_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(int64_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
-    constexpr csFP(uint64_t v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+
+    // Integer constructors use fundamental C++ types, not stdint aliases.
+    // Aliases such as int32_t may be `int` on one toolchain and `long` on another;
+    // overloading on those aliases makes calls like `csFP32(50)` ambiguous.
+    // Smaller integer types (int8_t, uint8_t, int16_t, uint16_t, char, short, ...)
+    // reach these constructors through standard integer promotions.
+    constexpr csFP(int v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+    constexpr csFP(unsigned int v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+    constexpr csFP(long v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+    constexpr csFP(unsigned long v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+    constexpr csFP(long long v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
+    constexpr csFP(unsigned long long v) noexcept : raw{RawValue{clamp_raw(static_cast<fp_type2>(v) << frac_bits)}} {}
 
     static AMP_CONSTEXPR csFP from_raw(fp_type r) noexcept {
         return csFP(RawValue{r});
     }
     
     static csFP from_float(float v) noexcept { return csFP(v); }
+
+    // Integer factories for stdint-sized values.
+    static AMP_CONSTEXPR csFP from_int8(int8_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_uint8(uint8_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_int16(int16_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_uint16(uint16_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_int32(int32_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_uint32(uint32_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_int64(int64_t v) noexcept { return csFP(v); }
+    static AMP_CONSTEXPR csFP from_uint64(uint64_t v) noexcept { return csFP(v); }
 
     static AMP_CONSTEXPR csFP from_ratio(fp_type2 numer, fp_type2 denom) noexcept {
         // round-to-nearest, ties up
