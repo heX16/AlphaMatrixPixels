@@ -34,7 +34,9 @@
 // If you prefer to keep this file untouched, override LED_CFG in your sketch
 // BEFORE including this header.
 #ifndef LED_CFG
-  #if defined(ESP32)
+  #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(ARDUINO_ESP32S2_DEV)
+    #define LED_CFG 8
+  #elif defined(ESP32)
     #define LED_CFG 7
   #else
     #define LED_CFG 6
@@ -103,6 +105,22 @@ constexpr EOrder cLedRgbOrder = RGB;
 #define LED_INIT_MODE 1
 constexpr uint8_t cDataPin = 23;   // GPIO 23 (VSPI MOSI)
 constexpr uint8_t cClockPin = 18;  // GPIO 18 (VSPI SCLK)
+constexpr uint8_t cWidth = 8;
+constexpr uint8_t cHeight = 7;
+#define AMP_MATRIX_SIZE_DEFINED
+
+#elif (LED_CFG == 8)
+// Preset name: "матрица на окне", controller: ESP32-S2
+// Same SM16716 8x7 matrix as LED_CFG 6/7.
+// ESP32-S2 has no GPIO 22-25, so classic ESP32 VSPI pins cannot be used.
+// GPIO 19/20 are native USB D-/D+ and must stay free for USB CDC.
+// GPIO 18 is the Saola-1 RGB LED. GPIO 26-32 are flash/PSRAM.
+// Use the default ESP32-S2 Arduino SPI pins, broken out on Saola-1 J3.
+#define LED_CHIPSET SM16716
+constexpr EOrder cLedRgbOrder = RGB;
+#define LED_INIT_MODE 1
+constexpr uint8_t cDataPin = 35;   // GPIO 35 (FSPI MOSI)
+constexpr uint8_t cClockPin = 36;  // GPIO 36 (FSPI SCK)
 constexpr uint8_t cWidth = 8;
 constexpr uint8_t cHeight = 7;
 #define AMP_MATRIX_SIZE_DEFINED
@@ -199,5 +217,10 @@ constexpr uint8_t cHeight = 8;
 #if !defined(ESP8266) && !defined(ESP32)
 #undef AMP_ENABLE_SETTINGS
 #define AMP_ENABLE_SETTINGS 0
+#endif
+
+// Serial debug prints. Enabled by PlatformIO env esp32s2-debug-serial.
+#ifndef AMP_DEBUG_SERIAL
+#define AMP_DEBUG_SERIAL 0
 #endif
 

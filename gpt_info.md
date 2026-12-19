@@ -41,6 +41,7 @@
 Окружения:
 - ESP8266 ESP-01 1MB: `esp01_1m` (USB) и `esp01_1m_ota` (Wi‑Fi).
 - ESP32 DevKit (`esp32dev`): `esp32dev` (USB) и `esp32dev_ota` (Wi‑Fi). На ESP32 пины матрицы задаёт `LED_CFG 7` в `src/led_config.hpp` (data GPIO 23, clock GPIO 18).
+- ESP32-S2 (`esp32s2`): `LED_CFG 8` в `src/led_config.hpp` (data GPIO 35 FSPI MOSI, clock GPIO 36 FSPI SCK). На S2 нет GPIO 22–25; GPIO 19/20 заняты native USB.
 Wi‑Fi на обеих платформах — портал WiFiManager; прошивка по воздуху — ArduinoOTA. Веб‑настройки GyverSettings включаются флагом `AMP_ENABLE_SETTINGS` в `src/led_config.hpp` (по умолчанию 1). Unified provisioning Espressif для ESP32 пока не сделан (см. `examples/AlphaMatrixPixelsBase_PlatformIO/TODO.md`).
 
 ### Примечание по AMP_CONSTEXPR
