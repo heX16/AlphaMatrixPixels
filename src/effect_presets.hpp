@@ -28,12 +28,13 @@ inline void loadEffectPreset(
         bool getOnlyName = false)
 {
     // Optional effect name stored in PROGMEM (Flash). If pointer is provided, will be set to effect name.
-    // If eff_name is nullptr, use a dummy local pointer as a placeholder
-    amp::tProgmemStrPtr dummy_name;
-    amp::tProgmemStrPtr *name_ptr = eff_name;
+    // If eff_name is nullptr, use a dummy local pointer as a placeholder.
+    // Bind name_ptr only after this fallback: callers such as loadEffectByIndexLocal omit eff_name.
+    amp::tProgmemStrPtr dummy_name = nullptr;
     if (eff_name == nullptr) {
         eff_name = &dummy_name;
     }
+    amp::tProgmemStrPtr *name_ptr = eff_name;
     *name_ptr = F("");
 
     if (effectId == 0) {
