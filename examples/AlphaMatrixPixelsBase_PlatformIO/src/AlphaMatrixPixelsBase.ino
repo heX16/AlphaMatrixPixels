@@ -4,7 +4,7 @@
 #include "matrix_sfx_system.hpp"
 #include "effect_presets.hpp"
 
-#define ALPHAMATRIX_SINGLE_EFFECT_FLAME
+// #define ALPHAMATRIX_SINGLE_EFFECT_FLAME
 #include "effect_presets_local.hpp"
 #include "led_config.hpp"
 #include "wifi_manager.hpp"
