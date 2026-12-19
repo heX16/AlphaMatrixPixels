@@ -7,7 +7,7 @@
 #define ALPHAMATRIX_SINGLE_EFFECT_FLAME
 #include "effect_presets_local.hpp"
 #include "led_config.hpp"
-#include "wifi_ota.hpp"
+#include "wifi_manager.hpp"
 #include <small_timer.hpp>
 
 constexpr uint16_t cNumLeds = cWidth * cHeight;

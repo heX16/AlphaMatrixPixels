@@ -119,7 +119,7 @@ constexpr uint8_t cHeight = 8;
 // - Optionally seed AMP_WIFI_SSID / AMP_WIFI_PASSWORD for the first connection
 // - Optionally set AMP_OTA_HOSTNAME / AMP_OTA_PASSWORD / AMP_WIFI_AP_PREFIX
 //
-// The implementation is in `wifi_ota.hpp`.
+// The implementation is in `wifi_manager.hpp`.
 #define AMP_ENABLE_WIFI_OTA 1
 
 // Optional WiFi seed credentials (ESP8266/ESP32 only).

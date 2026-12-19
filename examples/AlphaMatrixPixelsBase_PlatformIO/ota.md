@@ -2,11 +2,9 @@
 
 ## RU
 
-В этом примере Wi‑Fi настраивается через **портал WiFiManager** (неблокирующий режим), а обновление прошивки делается по **ArduinoOTA**:
-- `src/wifi_ota.hpp`: портал + подключение + ArduinoOTA
-- `src/AlphaMatrixPixelsBase.ino`: вызывает `setupOTA()` в `setup()` и `handleOTA()` в `loop()`
+В этом примере Wi‑Fi настраивается через **портал WiFiManager** (неблокирующий режим), а обновление прошивки делается по **ArduinoOTA**.
 
-Важно: для ESP‑01 1MB используется разметка flash `eagle.flash.1m.ld` (без FS), чтобы прошивка с WiFiManager помещалась в OTA-слот. После смены разметки первую заливку нужно сделать **по USB**.
+Важно: для ESP‑01 1MB используется разметка flash без файловой системы, чтобы прошивка с WiFiManager помещалась в OTA-слот. После смены разметки первую заливку нужно сделать **по USB**.
 
 ### 1) Настрой домашний Wi‑Fi с телефона (основной способ)
 
@@ -86,11 +84,9 @@ pio run -e esp01_1m_ota -t upload
 
 ## EN
 
-This example uses a **non-blocking WiFiManager portal** for WiFi setup and **ArduinoOTA** for wireless firmware updates:
-- `src/wifi_ota.hpp`: portal + WiFi connect + ArduinoOTA
-- `src/AlphaMatrixPixelsBase.ino`: calls `setupOTA()` in `setup()` and `handleOTA()` in `loop()`
+This example uses a **non-blocking WiFiManager portal** for WiFi setup and **ArduinoOTA** for wireless firmware updates.
 
-On ESP‑01 1MB, the flash layout is `eagle.flash.1m.ld` (no filesystem) so the WiFiManager firmware still fits the OTA slot. After changing the layout, flash once over USB.
+On ESP‑01 1MB, the flash layout has no filesystem so the WiFiManager firmware still fits the OTA slot. After changing the layout, flash once over USB.
 
 ### 1) Configure home Wi‑Fi from a phone (primary path)
 

@@ -43,14 +43,14 @@ WiFiManager они не совместимы.
 ### Что уже есть в примере
 
 - Плата: ESP8266, окружения `esp01_1m` и `esp01_1m_ota`.
-- Wi‑Fi + портал + OTA: `src/wifi_ota.hpp`.
+- Wi‑Fi + портал + OTA: `src/wifi_manager.hpp`.
 - Портал неблокирующий: `setupOTA()` / `handleOTA()`, матрица продолжает рисовать.
 - Если сохранённой сети нет или STA долго не поднимается, открывается SoftAP
   и captive portal WiFiManager.
 - Конфиг: `src/led_config.hpp` (`AMP_ENABLE_WIFI_OTA`, `AMP_WIFI_AP_PREFIX`,
   опциональный seed `AMP_WIFI_SSID` / `AMP_WIFI_PASSWORD`).
 
-`wifi_ota.hpp` уже содержит ветки `#if defined(ESP32)` для `WiFi.h` и hostname,
+`wifi_manager.hpp` уже содержит ветки `#if defined(ESP32)` для `WiFi.h` и hostname,
 но отдельного PlatformIO-окружения ESP32, пинов матрицы и provisioning пока нет.
 
 ### Что нужно сделать
