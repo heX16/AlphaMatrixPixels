@@ -113,18 +113,22 @@ constexpr uint8_t cHeight = 8;
 // This section is intentionally board-agnostic (no ESP headers here),
 // so the project can still compile for boards without WiFi (e.g. Arduino Nano).
 //
-// To enable OTA on ESP8266/ESP32:
-// - Set AMP_WIFI_SSID / AMP_WIFI_PASSWORD
-// - Optionally set AMP_OTA_HOSTNAME / AMP_OTA_PASSWORD
+// To enable WiFi/OTA on ESP8266/ESP32:
+// - Leave AMP_ENABLE_WIFI_OTA = 1
+// - Configure the home network from a phone via the WiFiManager portal
+// - Optionally seed AMP_WIFI_SSID / AMP_WIFI_PASSWORD for the first connection
+// - Optionally set AMP_OTA_HOSTNAME / AMP_OTA_PASSWORD / AMP_WIFI_AP_PREFIX
 //
 // The implementation is in `wifi_ota.hpp`.
 #define AMP_ENABLE_WIFI_OTA 1
 
-// WiFi credentials (ESP8266/ESP32 only).
+// Optional WiFi seed credentials (ESP8266/ESP32 only).
 //
-// If credentials are not provided, WiFi/OTA stays disabled at runtime.
+// Primary setup is the WiFiManager portal (AP name: AMP_WIFI_AP_PREFIX + MAC suffix).
+// If these macros are empty, the device opens the portal when no network is saved.
+// If they are set, firmware tries them once when flash has no saved WiFiManager network.
 //
-// Provide credentials via one of the following:
+// Provide optional seed credentials via one of the following:
 // - Create `src/mywifipass.hpp` (gitignored) with AMP_WIFI_SSID / AMP_WIFI_PASSWORD
 // - Define AMP_WIFI_SSID / AMP_WIFI_PASSWORD via `build_flags` in `platformio.ini`
 #if !defined(AMP_WIFI_SSID) || !defined(AMP_WIFI_PASSWORD)
@@ -141,6 +145,12 @@ constexpr uint8_t cHeight = 8;
 
 #ifndef AMP_WIFI_PASSWORD
   #define AMP_WIFI_PASSWORD ""
+#endif
+
+// SoftAP name prefix. Firmware appends '-' and the last 3 MAC bytes,
+// e.g. AlphaMatrix-A1B2C3, so nearby devices do not share the same SSID.
+#ifndef AMP_WIFI_AP_PREFIX
+#define AMP_WIFI_AP_PREFIX "AlphaMatrix"
 #endif
 
 // OTA settings (ESP8266/ESP32 only).

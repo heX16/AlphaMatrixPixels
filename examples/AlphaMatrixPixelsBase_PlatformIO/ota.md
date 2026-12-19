@@ -1,37 +1,55 @@
-# AlphaMatrixPixelsBase (PlatformIO) — WiFi OTA (RU/EN)
+# AlphaMatrixPixelsBase (PlatformIO) — WiFi portal + OTA (RU/EN)
 
 ## RU
 
-В этом примере OTA уже подключено через ArduinoOTA:
-- `src/wifi_ota.hpp` implements WiFi connect + ArduinoOTA.
-- `src/AlphaMatrixPixelsBase.ino` calls `setupOTA()` in `setup()` and `handleOTA()` in `loop()`.
+В этом примере Wi‑Fi настраивается через **портал WiFiManager** (неблокирующий режим), а обновление прошивки делается по **ArduinoOTA**:
+- `src/wifi_ota.hpp`: портал + подключение + ArduinoOTA
+- `src/AlphaMatrixPixelsBase.ino`: вызывает `setupOTA()` в `setup()` и `handleOTA()` в `loop()`
 
-### 1) Задай WiFi креды
+Важно: для ESP‑01 1MB используется разметка flash `eagle.flash.1m.ld` (без FS), чтобы прошивка с WiFiManager помещалась в OTA-слот. После смены разметки первую заливку нужно сделать **по USB**.
 
-#### Вариант A (рекомендуется): создай `src/mywifipass.hpp`
+### 1) Настрой домашний Wi‑Fi с телефона (основной способ)
 
-Скопируй `src/mywifipass_example.hpp` в `src/mywifipass.hpp` и пропиши SSID/пароль:
+1. Включи устройство. Если сохранённой сети нет, оно поднимет точку доступа вида `AlphaMatrix-A1B2C3` (префикс + хвост MAC).
+2. Подключись к этой сети с телефона.
+3. Открой `http://192.168.4.1` (часто открывается автоматически как captive portal).
+4. Выбери домашнюю сеть, введи пароль и сохрани.
+
+Устройство сохраняет сеть во flash. При следующем включении подключится само.
+
+Портал открывается автоматически:
+- если нет `WL_CONNECTED` примерно 15 секунд после старта
+- если Wi‑Fi пропал примерно на 60 секунд после успешного подключения
+
+Матрица при этом продолжает рисовать, но возможны редкие короткие паузы (скан сетей, сохранение, HTTP).
+
+### 2) (Необязательно) seed‑креды Wi‑Fi
+
+Портал — основной способ, но можно задать seed SSID/пароль на первый запуск:
+
+#### Вариант A: `src/mywifipass.hpp` (gitignored)
+
+Создай `src/mywifipass.hpp` на основе `src/mywifipass_example.hpp`:
 
 ```cpp
 #define AMP_WIFI_SSID "YourWifiSSID"
 #define AMP_WIFI_PASSWORD "YourWifiPassword"
 ```
 
-`src/mywifipass.hpp` игнорируется git (см. `src/.gitignore`), поэтому хранить там секреты локально безопасно.
-
-#### Вариант B: через `build_flags` в `platformio.ini`
-
-Добавь в нужный env:
+#### Вариант B: `build_flags` в `platformio.ini`
 
 ```ini
 build_flags =
-  -D AMP_WIFI_SSID=\"YourWifiSSID\"
-  -D AMP_WIFI_PASSWORD=\"YourWifiPassword\"
+  -D AMP_WIFI_SSID=\\\"YourWifiSSID\\\"
+  -D AMP_WIFI_PASSWORD=\\\"YourWifiPassword\\\"
 ```
 
-### 2) (Опционально) hostname / пароль OTA
+Если WiFiManager уже сохранил сеть во flash, она имеет приоритет над seed.
+
+### 3) (Опционально) hostname / пароль OTA / имя портала
 
 Дефолты в `src/led_config.hpp`:
+- `AMP_WIFI_AP_PREFIX` (default: `AlphaMatrix`, хвост MAC добавляется автоматически)
 - `AMP_OTA_HOSTNAME` (default: `alphamatrix`)
 - `AMP_OTA_PASSWORD` (default: empty)
 
@@ -42,29 +60,19 @@ upload_flags =
   --auth=YOUR_OTA_PASSWORD
 ```
 
-### 3) Первый раз залей по USB (serial)
+### 4) Первый раз залей по USB (serial)
 
-OTA работает только после того, как на устройстве уже есть прошивка, которая подключается к WiFi.
-
-Один раз залей по USB:
+Один раз залей по USB (и обязательно после смены разметки flash):
 
 ```bash
 pio run -e esp01_1m -t upload
 ```
 
-Потом открой монитор порта и убедись, что WiFi поднялся:
-
-```bash
-pio device monitor
-```
-
-### 4) Дальше заливай по WiFi (OTA)
+### 5) Дальше заливай по Wi‑Fi (OTA)
 
 В `platformio.ini` для `[env:esp01_1m_ota]` выставь `upload_port`:
 - лучше: IP устройства (например, `192.168.1.50`)
-- или mDNS имя: `alphamatrix.local` (на Linux может потребоваться mDNS/Avahi)
-
-Загрузка OTA:
+- или mDNS: `alphamatrix.local` (на Linux может потребоваться mDNS/Avahi)
 
 ```bash
 pio run -e esp01_1m_ota -t upload
@@ -72,12 +80,42 @@ pio run -e esp01_1m_ota -t upload
 
 ### Частые проблемы
 
-- **Не находится по hostname**: используй **IP** в `upload_port` вместо `.local`.
-- **"Not enough space" при OTA**: на 1MB flash OTA требует 2 слота прошивки, поэтому максимальный размер скетча существенно меньше. Уменьши набор эффектов (см. `src/effect_presets_local.hpp`) или используй плату с большим flash.
+- **Не находится по hostname**: используй IP в `upload_port` вместо `.local`.
+- **Not enough space (OTA)**: на 1MB flash OTA требует 2 слота прошивки, максимальный размер сильно меньше 1MB. Уменьши набор эффектов (см. `src/effect_presets_local.hpp`) или используй плату с большим flash.
+- **После смены разметки OTA не работает**: один раз прошей по USB, потом снова OTA.
 
 ## EN
 
-This example already includes OTA support via ArduinoOTA:
-- `src/wifi_ota.hpp` implements WiFi connect + ArduinoOTA.
-- `src/AlphaMatrixPixelsBase.ino` calls `setupOTA()` in `setup()` and `handleOTA()` in `loop()`.
+This example uses a **non-blocking WiFiManager portal** for WiFi setup and **ArduinoOTA** for wireless firmware updates:
+- `src/wifi_ota.hpp`: portal + WiFi connect + ArduinoOTA
+- `src/AlphaMatrixPixelsBase.ino`: calls `setupOTA()` in `setup()` and `handleOTA()` in `loop()`
+
+On ESP‑01 1MB, the flash layout is `eagle.flash.1m.ld` (no filesystem) so the WiFiManager firmware still fits the OTA slot. After changing the layout, flash once over USB.
+
+### 1) Configure home Wi‑Fi from a phone (primary path)
+
+1. Power the device. If no network is saved, it starts an AP named like `AlphaMatrix-A1B2C3` (prefix + MAC suffix).
+2. Join that AP from a phone.
+3. Open `http://192.168.4.1` (often opens automatically as a captive portal).
+4. Select your home SSID, enter the password, and save.
+
+The device stores the network in flash and reconnects automatically on next boots.
+
+### 2) Optional Wi‑Fi seed
+
+You can provide `AMP_WIFI_SSID` / `AMP_WIFI_PASSWORD` via `src/mywifipass.hpp` or `build_flags` as a first-boot seed. A WiFiManager-saved network in flash takes priority.
+
+### 3) First flash over USB
+
+```bash
+pio run -e esp01_1m -t upload
+```
+
+USB is also required once after changing the flash layout.
+
+### 4) Later updates over Wi‑Fi (OTA)
+
+```bash
+pio run -e esp01_1m_ota -t upload
+```
 
