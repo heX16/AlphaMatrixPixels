@@ -10,6 +10,10 @@
 #include "wifi_manager.hpp"
 #include <small_timer.hpp>
 
+#if (AMP_ENABLE_SETTINGS != 0)
+    #include <SettingsESP.h>
+#endif
+
 constexpr uint16_t cNumLeds = cWidth * cHeight;
 
 CRGB leds[cNumLeds];
@@ -23,6 +27,17 @@ amp::csMatrixPixels canvasX2(cWidth*2, cHeight*2);
 csTimerDef<20 * 1000> tEffectSwitch;  // 20 seconds - default time in template
 csTimerShortDef<1000 / 60> tRender;   // ~60 FPS (16 ms) - default time in template
 uint8_t effectIndex = 1;
+
+#if (AMP_ENABLE_SETTINGS != 0)
+SettingsESP sett("AlphaMatrixPixels");
+static char settingsName[32] = "AlphaMatrixPixels";
+static bool settingsStarted = false;
+
+static void buildSettings(sets::Builder& b) {
+    // Minimal empty settings page: single text input.
+    b.Input("AlphaMatrixPixels", AnyPtr(settingsName, sizeof(settingsName)));
+}
+#endif
 
 #ifdef ALPHAMATRIX_SINGLE_EFFECT_FLAME
 // 10 s timer: switch flame strength via sparking (strong / medium / weak)
@@ -70,6 +85,20 @@ void setup() {
 
 void loop() {
     handleOTA();
+
+#if (AMP_ENABLE_SETTINGS != 0)
+    // Start Settings only after WiFi STA connects to avoid port-80 conflict with WiFiManager portal.
+    if (!settingsStarted && WiFi.status() == WL_CONNECTED) {
+        sett.onBuild(buildSettings);
+        // captive=false: do not start captive DNS; only serve web UI on STA network.
+        // domain=nullptr: no mDNS here; OTA hostname is handled elsewhere.
+        sett.begin(false);
+        settingsStarted = true;
+    }
+    if (settingsStarted) {
+        sett.tick();
+    }
+#endif
 
     // Blink built-in LED: (millis() / 500) % 2, no timers/state.
     #if defined(ARDUINO_ARCH_ESP8266)

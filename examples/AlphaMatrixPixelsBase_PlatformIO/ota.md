@@ -62,19 +62,30 @@ upload_flags =
 
 Один раз залей по USB (и обязательно после смены разметки flash):
 
+ESP8266 (ESP-01 1MB):
+
 ```bash
 pio run -e esp01_1m -t upload
 ```
 
+ESP32 DevKit (`esp32dev`). Пины матрицы: data GPIO 23, clock GPIO 18 (`LED_CFG 7`):
+
+```bash
+pio run -e esp32dev -t upload
+```
+
 ### 5) Дальше заливай по Wi‑Fi (OTA)
 
-В `platformio.ini` для `[env:esp01_1m_ota]` выставь `upload_port`:
+В `platformio.ini` для `[env:esp01_1m_ota]` или `[env:esp32dev_ota]` выставь `upload_port`:
 - лучше: IP устройства (например, `192.168.1.50`)
 - или mDNS: `alphamatrix.local` (на Linux может потребоваться mDNS/Avahi)
 
 ```bash
 pio run -e esp01_1m_ota -t upload
+pio run -e esp32dev_ota -t upload
 ```
+
+На ESP32 ArduinoOTA слушает порт 3232; PlatformIO подставляет его сам для окружения `esp32dev_ota`.
 
 ### Частые проблемы
 
@@ -103,8 +114,16 @@ You can provide `AMP_WIFI_SSID` / `AMP_WIFI_PASSWORD` via `src/mywifipass.hpp` o
 
 ### 3) First flash over USB
 
+ESP8266 (ESP-01 1MB):
+
 ```bash
 pio run -e esp01_1m -t upload
+```
+
+ESP32 DevKit (matrix data GPIO 23, clock GPIO 18):
+
+```bash
+pio run -e esp32dev -t upload
 ```
 
 USB is also required once after changing the flash layout.
@@ -113,5 +132,7 @@ USB is also required once after changing the flash layout.
 
 ```bash
 pio run -e esp01_1m_ota -t upload
+pio run -e esp32dev_ota -t upload
 ```
+
 

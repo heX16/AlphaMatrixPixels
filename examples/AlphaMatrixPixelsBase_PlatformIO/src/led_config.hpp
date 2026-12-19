@@ -34,7 +34,11 @@
 // If you prefer to keep this file untouched, override LED_CFG in your sketch
 // BEFORE including this header.
 #ifndef LED_CFG
-#define LED_CFG 6
+  #if defined(ESP32)
+    #define LED_CFG 7
+  #else
+    #define LED_CFG 6
+  #endif
 #endif
 
 #if (LED_CFG == 1)
@@ -87,6 +91,18 @@ constexpr uint8_t cClockPin = 4;   // D2 GPIO_04
 // constexpr uint8_t cDataPin = 13;    // GPIO13 (SPI MOSI)
 // constexpr uint8_t cClockPin = 14;   // GPIO14 (SPI SCLK)
 // Matrix size for this configuration
+constexpr uint8_t cWidth = 8;
+constexpr uint8_t cHeight = 7;
+#define AMP_MATRIX_SIZE_DEFINED
+
+#elif (LED_CFG == 7)
+// Preset name: "матрица на окне", controller: ESP32 DevKit
+// Same SM16716 8x7 matrix as LED_CFG 6. Pins are ESP32 VSPI MOSI/SCLK.
+#define LED_CHIPSET SM16716
+constexpr EOrder cLedRgbOrder = RGB;
+#define LED_INIT_MODE 1
+constexpr uint8_t cDataPin = 23;   // GPIO 23 (VSPI MOSI)
+constexpr uint8_t cClockPin = 18;  // GPIO 18 (VSPI SCLK)
 constexpr uint8_t cWidth = 8;
 constexpr uint8_t cHeight = 7;
 #define AMP_MATRIX_SIZE_DEFINED
@@ -163,5 +179,25 @@ constexpr uint8_t cHeight = 8;
 // Leave empty for no OTA password (not recommended on shared networks).
 #ifndef AMP_OTA_PASSWORD
 #define AMP_OTA_PASSWORD ""
+#endif
+
+
+// ---------------------------
+// GyverSettings (web UI)
+// ---------------------------
+//
+// SettingsESP is compiled only on ESP8266/ESP32. Set AMP_ENABLE_SETTINGS to 0
+// to skip the web settings page.
+// On boards without ESP8266/ESP32 the flag is forced to 0.
+//
+// The page is served after WiFi STA connects, so keep AMP_ENABLE_WIFI_OTA = 1
+// when Settings is enabled. Implementation is in AlphaMatrixPixelsBase.ino.
+#ifndef AMP_ENABLE_SETTINGS
+#define AMP_ENABLE_SETTINGS 1
+#endif
+
+#if !defined(ESP8266) && !defined(ESP32)
+#undef AMP_ENABLE_SETTINGS
+#define AMP_ENABLE_SETTINGS 0
 #endif
 

@@ -1,12 +1,42 @@
 # TODO: AlphaMatrixPixelsBase_PlatformIO
 
 Этот файл хранит отложенные задачи по примеру PlatformIO.
-Сейчас пример рассчитан на ESP8266: Wi‑Fi настраивается через WiFiManager
-(captive portal), OTA идёт через ArduinoOTA.
+Пример собирается для ESP8266 (`esp01_1m`) и ESP32 (`esp32dev`): Wi‑Fi
+настраивается через WiFiManager (captive portal), OTA идёт через ArduinoOTA.
+
+## TODO: WiFiConnector вместо WiFiManager (размер + упрощение кода)
+
+Есть библиотека `WiFiConnector` (GyverLibs), которая даёт более лёгкий и
+«событийный» lifecycle Wi‑Fi (connect/tick + callbacks), и хорошо сочетается
+с `SettingsESP`: SSID/пароль можно вводить прямо на странице Settings
+(см. пример `GyverSettings/examples/wificonnector/wificonnector.ino`).
+
+Зачем:
+- Снизить размер прошивки (актуально для ESP‑01 1MB, где WiFiManager тяжёлый).
+- Упростить код: убрать порт‑80 конфликт WiFiManager vs Settings и убрать
+  «инициализацию в loop()» с флагами.
+
+Что проверить перед заменой:
+- Нужен ли именно captive portal WiFiManager (авто-открытие страницы) или
+  достаточно SoftAP + страница Settings по IP/hostname.
+- Как вести себя при пропаже домашнего Wi‑Fi: когда поднимать AP снова и как
+  не мешать OTA/рендеру.
+
+## TODO: GyverSettings на ESP8266 + FastLED
+
+`GyverSettings` предупреждает, что на **ESP8266** подключение `FastLED` версии
+старше **3.7.8** может ломать веб‑сервер Settings.
+
+Источник: `https://github.com/GyverLibs/Settings/issues/35#issuecomment-2691839527`.
+
+Что делать в этом проекте:
+- Оставляем `FastLED@3.10.10` как сейчас.
+- Нужно **протестировать стабильность** веб‑морды Settings (загрузка страницы, ввод в поле, работа рядом с рендером матрицы).
+- Если будут глюки/зависания/страница не открывается — откатиться на `FastLED@3.7.8`.
 
 ## TODO: поддержка ESP32 и Espressif unified provisioning
 
-Статус: не начато. Делать позже, отдельным шагом.
+Статус: шаг 1 (сборка ESP32) сделан. Unified provisioning ещё не начат.
 
 ### Зачем
 
@@ -42,30 +72,22 @@ WiFiManager они не совместимы.
 
 ### Что уже есть в примере
 
-- Плата: ESP8266, окружения `esp01_1m` и `esp01_1m_ota`.
+- Платы: ESP8266 (`esp01_1m`, `esp01_1m_ota`) и ESP32 (`esp32dev`, `esp32dev_ota`).
 - Wi‑Fi + портал + OTA: `src/wifi_manager.hpp`.
 - Портал неблокирующий: `setupOTA()` / `handleOTA()`, матрица продолжает рисовать.
 - Если сохранённой сети нет или STA долго не поднимается, открывается SoftAP
   и captive portal WiFiManager.
-- Конфиг: `src/led_config.hpp` (`AMP_ENABLE_WIFI_OTA`, `AMP_WIFI_AP_PREFIX`,
-  опциональный seed `AMP_WIFI_SSID` / `AMP_WIFI_PASSWORD`).
+- Конфиг: `src/led_config.hpp` (`AMP_ENABLE_WIFI_OTA`, `AMP_ENABLE_SETTINGS`,
+  `AMP_WIFI_AP_PREFIX`, опциональный seed `AMP_WIFI_SSID` / `AMP_WIFI_PASSWORD`).
 
-`wifi_manager.hpp` уже содержит ветки `#if defined(ESP32)` для `WiFi.h` и hostname,
-но отдельного PlatformIO-окружения ESP32, пинов матрицы и provisioning пока нет.
+### Что уже сделано (шаг 1)
+
+- Плата ESP32: окружения `esp32dev` и `esp32dev_ota` в `platformio.ini`.
+- `LED_CFG 7` в `src/led_config.hpp`: та же SM16716 8×7, data GPIO 23, clock GPIO 18.
+- На ESP32 `LED_CFG` по умолчанию 7; на ESP8266 остаётся 6.
+- Wi‑Fi + портал + OTA те же, что на ESP8266 (`wifi_manager.hpp`).
 
 ### Что нужно сделать
-
-#### 1. Завести ESP32 как отдельную цель сборки
-
-- Добавить в `platformio.ini` окружение ESP32 (конкретную плату выбрать при реализации,
-  например `esp32dev`, если не появится другая целевая плата).
-- Добавить OTA-окружение ESP32 по аналогии с `esp01_1m_ota`.
-- Проверить пины LED-матрицы: текущий `LED_CFG` в `src/led_config.hpp` заточен
-  под ESP8266/NodeMCU. Для ESP32 нужны свои data/clock пины и, при необходимости,
-  отдельный `LED_CFG`.
-- Убедиться, что FastLED, AlphaMatrixPixels и `small_timer` собираются под
-  `espressif32` / Arduino.
-- Не ломать текущие ESP8266-окружения.
 
 #### 2. Добавить unified provisioning на ESP32
 
@@ -140,3 +162,6 @@ SmartConfig / ESP-TOUCH в этот TODO не входит: способ нен�
   BLE можно выключать, если он больше не нужен.
 - Текущий пример на ESP-01 1MB уже упирается в размер flash из‑за WiFiManager.
   ESP32 для этой задачи предпочтителен ещё и поэтому.
+
+  Примечание: возможно уменьшить размер и упростить логику, заменив WiFiManager
+  на `WiFiConnector` + ввод SSID/пароля через `SettingsESP` (см. TODO выше).

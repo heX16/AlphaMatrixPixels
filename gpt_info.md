@@ -36,6 +36,13 @@
 ### Arduino (FastLED)
 Скетч `examples/AlphaMatrixPixelsBase/AlphaMatrixPixelsBase.ino` демонстрирует работу с LED-матрицей через FastLED.
 
+### PlatformIO
+Пример: `examples/AlphaMatrixPixelsBase_PlatformIO`. Сборка: `python3 compile_platformio.py` (по умолчанию `-e esp01_1m`).
+Окружения:
+- ESP8266 ESP-01 1MB: `esp01_1m` (USB) и `esp01_1m_ota` (Wi‑Fi).
+- ESP32 DevKit (`esp32dev`): `esp32dev` (USB) и `esp32dev_ota` (Wi‑Fi). На ESP32 пины матрицы задаёт `LED_CFG 7` в `src/led_config.hpp` (data GPIO 23, clock GPIO 18).
+Wi‑Fi на обеих платформах — портал WiFiManager; прошивка по воздуху — ArduinoOTA. Веб‑настройки GyverSettings включаются флагом `AMP_ENABLE_SETTINGS` в `src/led_config.hpp` (по умолчанию 1). Unified provisioning Espressif для ESP32 пока не сделан (см. `examples/AlphaMatrixPixelsBase_PlatformIO/TODO.md`).
+
 ### Примечание по AMP_CONSTEXPR
 `AMP_CONSTEXPR` помечает функции, которые могут быть `constexpr` (см. `src/fixed_point.hpp`). На слабых embedded-тулчейнах `constexpr` даёт медленную сборку или ошибки, поэтому уровень выбирается автоматически. Уровни, fallback и предупреждения — в `src/amp_macros.hpp`.
 
