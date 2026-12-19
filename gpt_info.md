@@ -44,6 +44,11 @@
 - ESP32-S2 (`esp32s2`): `LED_CFG 8` в `src/led_config.hpp` (data GPIO 35 FSPI MOSI, clock GPIO 36 FSPI SCK). На S2 нет GPIO 22–25; GPIO 19/20 заняты native USB.
 Wi‑Fi на обеих платформах — портал WiFiManager; прошивка по воздуху — ArduinoOTA. Веб‑настройки GyverSettings включаются флагом `AMP_ENABLE_SETTINGS` в `src/led_config.hpp` (по умолчанию 1). Unified provisioning Espressif для ESP32 пока не сделан (см. `examples/AlphaMatrixPixelsBase_PlatformIO/TODO.md`).
 
+### Отладка ESP32-S2
+Serial на S2 — native USB CDC: нужен `-DARDUINO_USB_CDC_ON_BOOT=1`, флаг `ARDUINO_USB_MODE=1` не ставить. Порт обычно `/dev/ttyACM0`.
+Минимальные проверки: `examples/Esp32S2HelloWorld` и `examples/Esp32S2EffectTest`. В EffectTest флаги `AMP_TEST_ENABLE_MATRIX` / `EFFECT` / `FASTLED` / `PRESETS`. При `AMP_TEST_ENABLE_PRESETS=1` тест грузит те же 8 эффектов, что полный пример (`loadEffectByIndexLocal`).
+`loadEffectPreset()` раньше копировал `name_ptr = eff_name` до подстановки dummy-указателя. Если имя не передавали (`loadEffectByIndexLocal` / полный пример), первая запись `*name_ptr = F("")` шла по адресу 0 и плата уходила в reboot. GUI_Test передавал `&effectName`, поэтому там это не проявлялось. Исправлено: `name_ptr` назначается после fallback на `dummy_name`.
+
 ### Примечание по AMP_CONSTEXPR
 `AMP_CONSTEXPR` помечает функции, которые могут быть `constexpr` (см. `src/fixed_point.hpp`). На слабых embedded-тулчейнах `constexpr` даёт медленную сборку или ошибки, поэтому уровень выбирается автоматически. Уровни, fallback и предупреждения — в `src/amp_macros.hpp`.
 
