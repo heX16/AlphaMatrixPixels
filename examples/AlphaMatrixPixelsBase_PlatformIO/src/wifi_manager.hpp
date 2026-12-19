@@ -9,10 +9,12 @@
 // - AMP_WIFI_AP_PREFIX
 // - AMP_OTA_HOSTNAME, AMP_OTA_PASSWORD
 // - AMP_ENABLE_WIFI_OTA (0/1)
+// - AMP_DEBUG_SERIAL (0/1): Serial logs via AMP_LOGF
 //
 // The LED loop keeps running while the portal is open: call handleOTA() every loop.
 
 #include <Arduino.h>
+#include "amp_log.hpp"
 
 #if defined(ESP8266) || defined(ESP32)
   #if defined(ESP8266)
@@ -22,6 +24,11 @@
   #endif
   #include <ArduinoOTA.h>
   #include <WiFiManager.h>
+#endif
+
+// Event-log helpers live in a separate file and are pulled in only for debug builds.
+#if (defined(ESP8266) || defined(ESP32)) && defined(AMP_ENABLE_WIFI_OTA) && (AMP_ENABLE_WIFI_OTA != 0) && defined(AMP_DEBUG_SERIAL) && (AMP_DEBUG_SERIAL != 0)
+  #include "wifi_manager_log.hpp"
 #endif
 
 #if (defined(ESP8266) || defined(ESP32)) && defined(AMP_ENABLE_WIFI_OTA) && (AMP_ENABLE_WIFI_OTA != 0)
@@ -48,6 +55,9 @@ class AmpWifiOtaController {
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     buildPortalApNameOnce_();
+#if defined(AMP_DEBUG_SERIAL) && (AMP_DEBUG_SERIAL != 0)
+    ampWifiLogSubscribeEvents();
+#endif
 
     // Device hostname (DHCP name shown in the router).
     // Reuse AMP_OTA_HOSTNAME to keep configuration in one place.
@@ -59,12 +69,17 @@ class AmpWifiOtaController {
       #endif
     }
 
+    AMP_LOGF("wifi: begin hostname=%s ap=%s\n", AMP_OTA_HOSTNAME, portalApName_);
+
     // Start STA without waiting so setup() can return and the matrix can draw.
     if (wm_.getWiFiIsSaved()) {
+      AMP_LOGF("wifi: connecting with saved credentials\n");
       WiFi.begin();
     } else if (hasSeedSsid_()) {
+      AMP_LOGF("wifi: connecting with seed ssid=%s\n", AMP_WIFI_SSID);
       WiFi.begin(AMP_WIFI_SSID, AMP_WIFI_PASSWORD);
     } else {
+      AMP_LOGF("wifi: no saved network, opening portal\n");
       startPortal_();
       state_ = State::PortalActive;
     }
@@ -78,10 +93,15 @@ class AmpWifiOtaController {
 
     ArduinoOTA.onStart([]() {
       // Keep handlers lightweight to avoid timing issues.
+      AMP_LOGF("ota: start\n");
     });
-    ArduinoOTA.onEnd([]() {});
+    ArduinoOTA.onEnd([]() {
+      AMP_LOGF("ota: end\n");
+    });
     ArduinoOTA.onProgress([](unsigned int /*progress*/, unsigned int /*total*/) {});
-    ArduinoOTA.onError([](ota_error_t /*error*/) {});
+    ArduinoOTA.onError([](ota_error_t error) {
+      AMP_LOGF("ota: error %s (%u)\n", otaErrorName_(error), static_cast<unsigned>(error));
+    });
   }
 
   void tick() {
@@ -112,6 +132,23 @@ class AmpWifiOtaController {
     return sizeof(AMP_WIFI_SSID) > 1;
   }
 
+  static const char* otaErrorName_(ota_error_t error) {
+    switch (error) {
+      case OTA_AUTH_ERROR:
+        return "auth";
+      case OTA_BEGIN_ERROR:
+        return "begin";
+      case OTA_CONNECT_ERROR:
+        return "connect";
+      case OTA_RECEIVE_ERROR:
+        return "receive";
+      case OTA_END_ERROR:
+        return "end";
+      default:
+        return "unknown";
+    }
+  }
+
   void buildPortalApNameOnce_() {
     if (portalNameReady_) {
       return;
@@ -139,11 +176,13 @@ class AmpWifiOtaController {
       return;
     }
     buildPortalApNameOnce_();
+    AMP_LOGF("wifi: start portal ap=%s\n", portalApName_);
     wm_.startConfigPortal(portalApName_);
   }
 
   void stopPortal_() {
     if (wm_.getConfigPortalActive()) {
+      AMP_LOGF("wifi: stop portal\n");
       wm_.stopConfigPortal();
     }
   }
@@ -180,18 +219,31 @@ class AmpWifiOtaController {
     }
     ArduinoOTA.begin();
     otaStarted_ = true;
+    AMP_LOGF("ota: listening hostname=%s\n", AMP_OTA_HOSTNAME);
   }
 
   void onConnected_() {
+    const bool justConnected = (state_ != State::Connected);
     state_ = State::Connected;
     disconnectedSinceMs_ = 0;
 
     stopPortal_();
     ensureOtaStarted_();
+
+    if (justConnected) {
+      AMP_LOGF(
+        "wifi: connected ip=%s rssi=%d\n",
+        WiFi.localIP().toString().c_str(),
+        static_cast<int>(WiFi.RSSI())
+      );
+    }
   }
 
   void onDisconnected_(uint32_t now) {
     if (wm_.getConfigPortalActive()) {
+      if (state_ != State::PortalActive) {
+        AMP_LOGF("wifi: portal already active while STA is down\n");
+      }
       state_ = State::PortalActive;
       return;
     }
@@ -199,10 +251,13 @@ class AmpWifiOtaController {
     if (state_ == State::Connected) {
       state_ = State::LostWait;
       disconnectedSinceMs_ = now;
+      AMP_LOGF("wifi: lost connection, waiting %lu ms before portal\n",
+               static_cast<unsigned long>(kAmpWifiLostPortalTimeoutMs));
     }
 
     if (state_ == State::LostWait) {
       if ((now - disconnectedSinceMs_) >= kAmpWifiLostPortalTimeoutMs) {
+        AMP_LOGF("wifi: lost-connection timeout, opening portal\n");
         startPortal_();
         state_ = State::PortalActive;
       }
@@ -212,6 +267,7 @@ class AmpWifiOtaController {
     // BootWait (never connected yet): open the portal after a short grace period.
     if (state_ == State::BootWait) {
       if ((now - bootMs_) >= kAmpWifiBootPortalTimeoutMs) {
+        AMP_LOGF("wifi: boot timeout, opening portal\n");
         startPortal_();
         state_ = State::PortalActive;
       }

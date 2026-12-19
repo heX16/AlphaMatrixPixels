@@ -7,6 +7,7 @@
 // #define ALPHAMATRIX_SINGLE_EFFECT_FLAME
 #include "effect_presets_local.hpp"
 #include "led_config.hpp"
+#include "amp_log.hpp"
 #include "wifi_manager.hpp"
 #include <small_timer.hpp>
 
@@ -49,6 +50,20 @@ static const uint8_t cFlameSparkingLevels[3] = { 200, 70, 30 };  // strong, medi
 void setup() {
     constexpr uint16_t cLedCount = cNumLeds;
 
+#if defined(AMP_DEBUG_SERIAL) && (AMP_DEBUG_SERIAL != 0)
+    Serial.begin(115200);
+    #if defined(ARDUINO_USB_CDC_ON_BOOT)
+        // Native USB CDC needs a short pause so the host can reopen the port after reset.
+        delay(1000);
+    #endif
+    AMP_LOGF("setup: start LED_CFG=%d\n", LED_CFG);
+    #if (LED_INIT_MODE == 1)
+        AMP_LOGF("setup: data=%u clock=%u\n", static_cast<unsigned>(cDataPin), static_cast<unsigned>(cClockPin));
+    #elif (LED_INIT_MODE == 2)
+        AMP_LOGF("setup: data=%u\n", static_cast<unsigned>(cDataPin));
+    #endif
+#endif
+
     #if defined(ARDUINO_ARCH_ESP8266)
         // ESP8266 LoLin/NodeMCU built-in LED is typically on D4 (GPIO2) and is active-low.
         pinMode(LED_BUILTIN, OUTPUT);
@@ -74,6 +89,7 @@ void setup() {
     FastLED.clear(true);
 
     setupOTA();
+    AMP_LOGF("setup: wifi/ota ready\n");
     
     tEffectSwitch.start();  // Start timer with default time (20 seconds)
     tRender.start();        // Start render timer with default time (~60 FPS)
@@ -81,6 +97,8 @@ void setup() {
     tFlameSparkingSwitch.start();  // Start 10 s flame sparking switch timer
 #endif
     loadEffectByIndexLocal(*sfxSystem.effectManager, effectIndex);
+    AMP_LOGF("setup: effect=%u count=%u\n", static_cast<unsigned>(effectIndex), static_cast<unsigned>(cEffectsCount));
+    AMP_LOGF("setup: done\n");
 }
 
 void loop() {
@@ -94,6 +112,7 @@ void loop() {
         // domain=nullptr: no mDNS here; OTA hostname is handled elsewhere.
         sett.begin(false);
         settingsStarted = true;
+        AMP_LOGF("settings: start\n");
     }
     if (settingsStarted) {
         sett.tick();
@@ -115,6 +134,7 @@ void loop() {
         // Clear all effects and add needed ones based on effectIndex (1..cEffectsCount)
         sfxSystem.effectManager->clearAll();
         loadEffectByIndexLocal(*sfxSystem.effectManager, effectIndex);
+        AMP_LOGF("effect: switch to %u\n", static_cast<unsigned>(effectIndex));
     }
     #endif
     
