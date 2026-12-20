@@ -44,6 +44,9 @@
 - ESP32-S2 (`esp32s2`): `LED_CFG 8` в `src/led_config.hpp` (data GPIO 35 FSPI MOSI, clock GPIO 36 FSPI SCK). На S2 нет GPIO 22–25; GPIO 19/20 заняты native USB.
 Wi‑Fi на обеих платформах — портал WiFiManager; прошивка по воздуху — ArduinoOTA. Веб‑настройки GyverSettings включаются флагом `AMP_ENABLE_SETTINGS` в `src/led_config.hpp` (по умолчанию 1). Unified provisioning Espressif для ESP32 пока не сделан (см. `examples/AlphaMatrixPixelsBase_PlatformIO/TODO.md`).
 
+### Small PlatformIO
+Маленький пример без сети: `examples/Small_PlatformIO`. По умолчанию Arduino Uno, WS2812, data pin 6, матрица 8x8. Локальные пресеты в `src/effect_presets_local.hpp`: Plasma (1), GradientWaves (2), Snowfall (3), смена каждые 8 секунд. Сборка: `cd examples/Small_PlatformIO && pio run`. Первая успешная сборка `-e uno`: RAM 829/2048 (40.5%), Flash 21210/32256 (65.8%). LTO не понадобился.
+
 ### Отладка ESP32-S2
 Serial на S2 — native USB CDC: нужен `-DARDUINO_USB_CDC_ON_BOOT=1`, флаг `ARDUINO_USB_MODE=1` не ставить. Порт обычно `/dev/ttyACM0`.
 Минимальные проверки: `examples/Esp32S2HelloWorld` и `examples/Esp32S2EffectTest`. В EffectTest флаги `AMP_TEST_ENABLE_MATRIX` / `EFFECT` / `FASTLED` / `PRESETS`. При `AMP_TEST_ENABLE_PRESETS=1` тест грузит те же 8 эффектов, что полный пример (`loadEffectByIndexLocal`).
