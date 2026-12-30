@@ -28,7 +28,7 @@ using ::uint16_t;
 class csWledUdpDriver {
 public:
     static constexpr uint8_t kProtocolDnrgb = 0x04;
-    static constexpr uint16_t kMaxLedsPerPacket = 489;
+    static constexpr tMatrixPixelsIndex kMaxLedsPerPacket = 489;
     static constexpr uint16_t kDefaultPort = 21324;
     static constexpr uint8_t kDefaultTimeoutSec = 30;
     // Default send rate: 60 FPS. Integer division: 1000 ms / 60 = 16 ms.
@@ -87,7 +87,7 @@ public:
 
     // Called when a DNRGB packet could not be started or finished.
     // Override this to count failures or log them. Default implementation does nothing.
-    virtual void onPacketSendFailed(uint16_t startIndex) {
+    virtual void onPacketSendFailed(tMatrixPixelsIndex startIndex) {
         (void)startIndex;
     }
 
@@ -98,21 +98,22 @@ private:
     // Begin a WLED DNRGB realtime packet and write its fixed header:
     // protocol, timeout, and the 16-bit start index (big-endian).
     // Returns false if the UDP packet could not be started.
-    bool beginDnrgbPacket(uint16_t startIndex) {
+    bool beginDnrgbPacket(tMatrixPixelsIndex startIndex) {
         if (!udp_.beginPacket(ip, port)) {
             return false;
         }
 
         udp_.write(kProtocolDnrgb);
         udp_.write(timeout);
+        // DNRGB start index is a 16-bit big-endian protocol field.
         udp_.write(static_cast<uint8_t>(startIndex >> 8));
         udp_.write(static_cast<uint8_t>(startIndex & 0xFFu));
         return true;
     }
 
-    void writeMappedPixel(const csMatrixPixels& matrix, uint16_t index, uint8_t width, uint8_t height) {
-        uint8_t x = 0;
-        uint8_t y = 0;
+    void writeMappedPixel(const csMatrixPixels& matrix, tMatrixPixelsIndex index, tMatrixPixelsSize width, tMatrixPixelsSize height) {
+        tMatrixPixelsCoord x = 0;
+        tMatrixPixelsCoord y = 0;
         unmapLedIndex(index, width, height, mapping, x, y);
 
         const csColorRGBA c = matrix.getPixel(x, y);
@@ -134,22 +135,19 @@ private:
     }
 
     void sendFrame(const csMatrixPixels& matrix) {
-        const tMatrixPixelsSize widthSize = matrix.width();
-        const tMatrixPixelsSize heightSize = matrix.height();
-        if (widthSize == 0 || heightSize == 0) {
+        const tMatrixPixelsSize width = matrix.width();
+        const tMatrixPixelsSize height = matrix.height();
+        const tMatrixPixelsIndex numLeds = matrix_pixel_count_checked(width, height);
+        if (numLeds == 0) {
             return;
         }
-
-        const uint8_t width = static_cast<uint8_t>(widthSize);
-        const uint8_t height = static_cast<uint8_t>(heightSize);
-        const uint16_t numLeds = static_cast<uint16_t>(width) * static_cast<uint16_t>(height);
 
         // One DNRGB packet can carry at most 489 LEDs, so a longer strip is sent
         // as several packets. Each outer iteration builds one packet:
         // startIndex is the first LED of this chunk (0, 489, 978, ...).
         // The packet header is protocol, timeout, and this start index.
-        for (uint16_t startIndex = 0; startIndex < numLeds; startIndex = static_cast<uint16_t>(startIndex + kMaxLedsPerPacket)) {
-            uint16_t ledsInPacket = static_cast<uint16_t>(numLeds - startIndex);
+        for (tMatrixPixelsIndex startIndex = 0; startIndex < numLeds; startIndex = to_index(startIndex + kMaxLedsPerPacket)) {
+            tMatrixPixelsIndex ledsInPacket = to_index(numLeds - startIndex);
             if (ledsInPacket > kMaxLedsPerPacket) {
                 ledsInPacket = kMaxLedsPerPacket;
             }
@@ -162,8 +160,8 @@ private:
             // Write RGB bytes for every LED in this packet, in strip order.
             // LED index startIndex+i is mapped back to matrix (x, y), then
             // alpha and optional gamma are applied before the three bytes go out.
-            for (uint16_t i = 0; i < ledsInPacket; ++i) {
-                writeMappedPixel(matrix, static_cast<uint16_t>(startIndex + i), width, height);
+            for (tMatrixPixelsIndex i = 0; i < ledsInPacket; ++i) {
+                writeMappedPixel(matrix, to_index(startIndex + i), width, height);
             }
 
             if (!udp_.endPacket()) {

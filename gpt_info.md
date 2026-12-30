@@ -60,6 +60,7 @@ Serial на S2 — native USB CDC: нужен `-DARDUINO_USB_CDC_ON_BOOT=1`, ф�
 - `amp::csColorRGBA` — упакованный цвет ARGB; поддерживает конструктор из packed `0xAARRGGBB` и конструктор по каналам `(a,r,g,b)`. Размер гарантирован 4 байта (packed/pragma + static_assert).
 - `amp::tMatrixPixelsCoord` (`int32_t`) — координаты (допускает отрицательные смещения для клиппинга).
 - `amp::tMatrixPixelsSize` (`uint16_t`) — размеры матрицы.
+- `amp::tMatrixPixelsIndex` (`uint16_t`) — линейный индекс пикселя/LED в одномерной ленте. Максимальный индекс: `(65536 / 2) - 1` (для `uint16_t` это 32767), чтобы сложение двух индексов не переполняло `tMatrixPixelsIndex`. Максимум адресуемых пикселей (count): 32768 (индексы `0..32767`). Константы: `kMatrixPixelsMaxIndex`, `kMatrixPixelsMaxCount`. Конвертеры: `to_coord()`, `to_size()`, `to_index()`.
 
 ## API: перечень классов/структур
 
