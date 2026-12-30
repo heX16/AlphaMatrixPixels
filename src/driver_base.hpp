@@ -105,5 +105,68 @@ using tMappingFunc = uint16_t (*)(uint8_t x, uint8_t y, uint8_t width, uint8_t h
     }
 }
 
+// Inverse mapping: convert 1D LED index back to matrix coordinates (x, y).
+// This is the reverse of the map* functions above.
+inline void unmapLedIndex(
+    uint16_t index,
+    uint8_t width,
+    uint8_t height,
+    csMappingPattern pattern,
+    uint8_t& x,
+    uint8_t& y
+) noexcept {
+    x = 0;
+    y = 0;
+    if (width == 0 || height == 0) {
+        return;
+    }
+
+    switch (pattern) {
+        case csMappingPattern::RowMajor: {
+            y = static_cast<uint8_t>(index / width);
+            x = static_cast<uint8_t>(index % width);
+            break;
+        }
+        case csMappingPattern::ColumnMajor: {
+            x = static_cast<uint8_t>(index / height);
+            y = static_cast<uint8_t>(index % height);
+            break;
+        }
+        case csMappingPattern::Serpentine:
+        case csMappingPattern::SerpentineHorizontal: {
+            y = static_cast<uint8_t>(index / width);
+            const uint8_t xInRow = static_cast<uint8_t>(index % width);
+            x = (y & 1u) ? static_cast<uint8_t>(width - 1u - xInRow) : xInRow;
+            break;
+        }
+        case csMappingPattern::SerpentineHorizontalInverted: {
+            const uint8_t invertedY = static_cast<uint8_t>(index / width);
+            y = static_cast<uint8_t>(height - 1u - invertedY);
+            const uint8_t xInRow = static_cast<uint8_t>(index % width);
+            x = (invertedY & 1u) ? static_cast<uint8_t>(width - 1u - xInRow) : xInRow;
+            break;
+        }
+        case csMappingPattern::SerpentineVertical: {
+            x = static_cast<uint8_t>(index / height);
+            const uint8_t yInCol = static_cast<uint8_t>(index % height);
+            y = (x & 1u) ? static_cast<uint8_t>(height - 1u - yInCol) : yInCol;
+            break;
+        }
+        case csMappingPattern::SerpentineVerticalInverted: {
+            const uint8_t invertedX = static_cast<uint8_t>(index / height);
+            x = static_cast<uint8_t>(width - 1u - invertedX);
+            const uint8_t yInCol = static_cast<uint8_t>(index % height);
+            y = (invertedX & 1u) ? static_cast<uint8_t>(height - 1u - yInCol) : yInCol;
+            break;
+        }
+        default: {
+            y = static_cast<uint8_t>(index / width);
+            const uint8_t xInRow = static_cast<uint8_t>(index % width);
+            x = (y & 1u) ? static_cast<uint8_t>(width - 1u - xInRow) : xInRow;
+            break;
+        }
+    }
+}
+
 } // namespace amp
 
