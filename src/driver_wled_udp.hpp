@@ -86,9 +86,11 @@ public:
     }
 
     // Called when a DNRGB packet could not be started or finished.
+    // beginFailed is true if beginPacket() failed, false if endPacket() failed.
     // Override this to count failures or log them. Default implementation does nothing.
-    virtual void onPacketSendFailed(tMatrixPixelsIndex startIndex) {
+    virtual void onPacketSendFailed(tMatrixPixelsIndex startIndex, bool beginFailed) {
         (void)startIndex;
+        (void)beginFailed;
     }
 
 private:
@@ -142,30 +144,33 @@ private:
             return;
         }
 
-        // One DNRGB packet can carry at most 489 LEDs, so a longer strip is sent
-        // as several packets. Each outer iteration builds one packet:
-        // startIndex is the first LED of this chunk (0, 489, 978, ...).
-        // The packet header is protocol, timeout, and this start index.
-        for (tMatrixPixelsIndex startIndex = 0; startIndex < numLeds; startIndex = to_index(startIndex + kMaxLedsPerPacket)) {
-            tMatrixPixelsIndex ledsInPacket = to_index(numLeds - startIndex);
-            if (ledsInPacket > kMaxLedsPerPacket) {
-                ledsInPacket = kMaxLedsPerPacket;
+        // A DNRGB packet can carry at most 489 LEDs, so the full strip is split
+        // into chunks. Count how many packets are needed, then send each chunk.
+        const tMatrixPixelsIndex numChunks = to_index((numLeds + kMaxLedsPerPacket - 1u) / kMaxLedsPerPacket);
+
+        for (tMatrixPixelsIndex chunkIndex = 0; chunkIndex < numChunks; ++chunkIndex) {
+            const tMatrixPixelsIndex startIndex = to_index(chunkIndex * kMaxLedsPerPacket);
+
+            // By default, full chunks carry 489 LEDs
+            tMatrixPixelsIndex ledsInPacket = kMaxLedsPerPacket;
+            if (to_index(chunkIndex + 1u) == numChunks) {
+                // Last chunk carries the remaining tail
+                ledsInPacket = to_index(numLeds - startIndex);
             }
 
             if (!beginDnrgbPacket(startIndex)) {
-                onPacketSendFailed(startIndex);
+                onPacketSendFailed(startIndex, true);
                 continue;
             }
 
-            // Write RGB bytes for every LED in this packet, in strip order.
-            // LED index startIndex+i is mapped back to matrix (x, y), then
-            // alpha and optional gamma are applied before the three bytes go out.
+            // Inner loop sends the current chunk: mapped RGB for each LED in it.
             for (tMatrixPixelsIndex i = 0; i < ledsInPacket; ++i) {
                 writeMappedPixel(matrix, to_index(startIndex + i), width, height);
             }
 
+            // Send the packet; notify the hook if the datagram did not go out.
             if (!udp_.endPacket()) {
-                onPacketSendFailed(startIndex);
+                onPacketSendFailed(startIndex, false);
             }
         }
     }
