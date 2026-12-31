@@ -13,7 +13,7 @@ The example creates an `amp::csMatrixPixels` canvas, fills every pixel with one 
 7. magenta
 8. white
 
-The WLED controller IP address is hardcoded in `src/wled_config.hpp`.
+The example starts with the WLED controller IP address from `src/wled_config.hpp`. By default the sketch also serves a small SettingsESP web page where that address can be changed at runtime.
 
 ## Configure
 
@@ -21,11 +21,22 @@ Edit `src/wled_config.hpp`:
 
 - `cWidth`, `cHeight` — matrix size used by AlphaMatrixPixels.
 - `cWifiSsid`, `cWifiPassword` — WiFi credentials of the sketch.
-- `cWledIpAddress` — IPv4 address of the WLED device.
+- `cWledTargetIpAddress` — initial IPv4 address of the WLED device.
 - `cWledUdpPort` — WLED realtime port, normally `21324`.
 - `cMappingPattern` — how LED index 0..N-1 maps to matrix pixels.
+- `AMP_ENABLE_SETTINGS` — set to `0` to disable the web settings page and use only the hardcoded address.
 
 The matrix dimensions and mapping must match the segment layout configured in WLED.
+
+## Web settings
+
+With `AMP_ENABLE_SETTINGS = 1` (default), after the sketch connects to WiFi it starts a web settings server on port 80:
+
+- Open `http://<device-ip>/` in a browser.
+- Enter the WLED IPv4 address in the "WLED IP" field.
+- Press "Apply".
+
+The new address is applied immediately and is not saved to persistent memory. After a reboot the hardcoded `cWledTargetIpAddress` is used again.
 
 ## Build and upload
 

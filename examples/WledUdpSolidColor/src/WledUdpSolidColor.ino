@@ -10,6 +10,10 @@
 
 #include "wled_config.hpp"
 
+#if (AMP_ENABLE_SETTINGS != 0)
+#include <SettingsESP.h>
+#endif
+
 namespace {
 
 amp::csMatrixPixels matrix(cWidth, cHeight);
@@ -28,8 +32,8 @@ public:
     }
 };
 
-// The IP address is intentionally hardcoded for this minimal example.
-LoggingWledUdpDriver wled(cWledIpAddress);
+// The hardcoded IP is the initial target; the web UI can change it at runtime.
+LoggingWledUdpDriver wled(cWledTargetIpAddress);
 
 constexpr uint32_t kColorChangeMs = 1000;
 constexpr uint8_t kColorsCount = 8;
@@ -51,6 +55,51 @@ void fillMatrix(const amp::csColorRGBA& color) {
         }
     }
 }
+
+#if (AMP_ENABLE_SETTINGS != 0)
+SettingsESP sett("AlphaMatrixPixels");
+
+// Runtime-only buffer. Filled from the hardcoded config value in setup().
+char wledTargetIpAddress[cWledIpAddressSize] = {};
+
+void applyWledTargetIpAddress() {
+    if (!wled.set_ip_from_string(wledTargetIpAddress)) {
+        Serial.print("Invalid WLED IP: ");
+        Serial.println(wledTargetIpAddress);
+        return;
+    }
+
+    Serial.print("WLED IP applied: ");
+    Serial.println(wled.ip);
+}
+
+void buildSettings(sets::Builder& b) {
+    b.Input("WLED IP", AnyPtr(wledTargetIpAddress, sizeof(wledTargetIpAddress)));
+
+    if (b.Button("Apply")) {
+        applyWledTargetIpAddress();
+    }
+}
+
+void tickSettings() {
+    // Start Settings only after WiFi STA is connected.
+    static bool settingsStarted = false;
+
+    if (!settingsStarted && WiFi.status() == WL_CONNECTED) {
+        sett.onBuild(buildSettings);
+        // captive=false: regular web UI on the station network.
+        sett.begin(false);
+        settingsStarted = true;
+
+        Serial.print("settings: http://");
+        Serial.println(WiFi.localIP());
+    }
+
+    if (settingsStarted) {
+        sett.tick();
+    }
+}
+#endif
 
 void connectWiFi() {
     Serial.printf("Connecting to %s", cWifiSsid);
@@ -74,7 +123,12 @@ void logStarted() {
     // Keep startup diagnostics simple for ESP32, ESP32-S2, and ESP8266.
     Serial.println();
     Serial.println("WledUdpSolidColor started");
+#if (AMP_ENABLE_SETTINGS != 0)
+    Serial.println("Initial settings are in wled_config.hpp");
+    Serial.println("WLED IP can be changed at runtime from the web settings page");
+#else
     Serial.println("Settings are hardcoded in wled_config.hpp");
+#endif
     Serial.print("matrix: ");
     Serial.print(matrix.width());
     Serial.print("x");
@@ -88,6 +142,10 @@ void logStarted() {
 void setup() {
     Serial.begin(115200);
     delay(1000);
+
+#if (AMP_ENABLE_SETTINGS != 0)
+    strncpy(wledTargetIpAddress, cWledTargetIpAddress, sizeof(wledTargetIpAddress) - 1);
+#endif
     logStarted();
 
     connectWiFi();
@@ -116,6 +174,10 @@ void loop() {
 
         colorIndex = (colorIndex + 1) % kColorsCount;
     }
+
+#if (AMP_ENABLE_SETTINGS != 0)
+    tickSettings();
+#endif
 
     // The driver sends the current matrix by its own timer.
     wled.tick(matrix);
