@@ -17,10 +17,20 @@ The example starts with the WLED controller IP address from `src/wled_config.hpp
 
 ## Configure
 
-Edit `src/wled_config.hpp`:
+### WiFi credentials
+
+Create `src/mywifipass.hpp` from `src/mywifipass_example.hpp` and set your real SSID/password:
+
+```ini
+#define AMP_WIFI_SSID "YOUR_WIFI_SSID"
+#define AMP_WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+```
+
+`src/mywifipass.hpp` is gitignored, so credentials are not committed. If the file is absent, empty defaults are used and the sketch skips connecting to WiFi.
+
+Edit `src/wled_config.hpp` for the remaining settings:
 
 - `cWidth`, `cHeight` — matrix size used by AlphaMatrixPixels.
-- `cWifiSsid`, `cWifiPassword` — WiFi credentials of the sketch.
 - `cWledTargetIpAddress` — initial IPv4 address of the WLED device.
 - `cWledUdpPort` — WLED realtime port, normally `21324`.
 - `cMappingPattern` — how LED index 0..N-1 maps to matrix pixels.

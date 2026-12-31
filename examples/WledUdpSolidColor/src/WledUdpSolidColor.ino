@@ -102,11 +102,19 @@ void tickSettings() {
 #endif
 
 void connectWiFi() {
+    if (cWifiSsid[0] == '\0') {
+        Serial.println("WiFi credentials are not configured");
+        Serial.println("Create src/mywifipass.hpp from src/mywifipass_example.hpp");
+        return;
+    }
+
     Serial.printf("Connecting to %s", cWifiSsid);
     WiFi.mode(WIFI_STA);
     WiFi.begin(cWifiSsid, cWifiPassword);
 
-    while (WiFi.status() != WL_CONNECTED) {
+    static constexpr uint32_t kWifiTimeoutMs = 15000;
+    const uint32_t wifiStartMs = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - wifiStartMs < kWifiTimeoutMs) {
         delay(250);
         Serial.print('.');
     }
